@@ -14,7 +14,7 @@ type HeaderOpts = {
 export class Header extends Component {
     private title:HTMLElement;
     private back:HTMLElement;
-    private parent: MainComponent;
+    private parent: MainComponent | null = null;
     private backrefs: Array<string> = new Array();
     header = "header";
 
