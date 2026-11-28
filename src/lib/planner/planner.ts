@@ -19,6 +19,40 @@ export function week_rating_map(score:number): "LOW" | "MEDIUM" | "HEAVY" {
     return "HEAVY";
 }
 
+/** Plain-language label shown to users ("Light", "Medium", "Heavy"). */
+export function rating_label(score:number): "Light" | "Medium" | "Heavy" {
+    const rating = week_rating_map(score);
+    return rating === "LOW" ? "Light" : rating === "MEDIUM" ? "Medium" : "Heavy";
+}
+
+const STEP_DAYS = { once: 0, daily: 1, weekly: 7, "bi-weekly": 14 } as const;
+
+/**
+ * Expands recurring commitments into one entry per occurrence (through `lastDate`),
+ * so every week a meeting repeats counts toward that week's load.
+ * Occurrences keep the series' _id. Dates listed in `skips` are left out.
+ */
+export function expand_commitments<T extends Commitment_t>(events: readonly T[], lastDate: string): T[] {
+    const last = Date.parse(`${lastDate}T00:00:00Z`);
+    const out: T[] = [];
+
+    for (const event of events) {
+        const step = STEP_DAYS[event.repeats] ?? 0;
+        const first = Date.parse(`${event.date}T00:00:00Z`);
+        if (step === 0 || !Number.isFinite(first) || !Number.isFinite(last) || first > last) {
+            out.push(event);
+            continue;
+        }
+
+        const skipped = new Set(event.skips ?? []);
+        for (let time = first; time <= last; time += step * DAY_MS) {
+            const date = new Date(time).toISOString().slice(0, 10);
+            if (!skipped.has(date)) out.push({ ...event, date });
+        }
+    }
+    return out;
+}
+
 function parseDateOnly(value: string): number {
     const date = new Date(`${value}T00:00:00Z`);
     const timestamp = date.getTime();
@@ -36,8 +70,8 @@ function parseDateOnly(value: string): number {
 
 export function rate_week(events: readonly Commitment_t[]): number {
     const weights = {
-        Exam: { fixed: 40, flexible: 30 },
-        Meeting: { fixed: 20, flexible: 12 },
+        Exam: { fixed: 16, flexible: 12 },
+        Meeting: { fixed: 10, flexible: 7 },
     };
 
     const score = events.reduce((total, event) => {

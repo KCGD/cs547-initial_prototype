@@ -2,6 +2,8 @@ import { ensure_commitmentdb, type Commitment_t } from "../../lib/db/db";
 import type { LsDb } from "../../lib/db/lsdb";
 import { Component } from "../component";
 import type { MainComponent } from "../main_component";
+import { showToast } from "../toast";
+import { dispatchPlannerUpdate } from "./week_view";
 
 import "../../style/commitment_page.css";
 
@@ -53,7 +55,7 @@ export class CommitmentPage extends Component {
                 <h2>Meetings and club tasks</h2>
                 <ul data-meetings></ul>
             </section>
-            <p class="commitments-hint">Tap a tag to switch between fixed and flexible</p>
+            <p class="commitments-hint">Tap a tag to switch between fixed and can move. Items that can move may be suggested for lighter weeks.</p>
             <p class="commitments-status" role="status"></p>
             <div class="commitments-footer">
                 <button type="button">See my semester</button>
@@ -89,12 +91,14 @@ export class CommitmentPage extends Component {
 
             toggle.type = "button";
             toggle.className = "commitments-toggle";
-            toggle.setAttribute("aria-label", `Flexible: ${commitment.name}`);
-
             let movable = commitment.movable;
             const showMovable = () => {
-                toggle.textContent = movable ? "flexible" : "fixed";
+                toggle.textContent = movable ? "Can move" : "Fixed";
                 toggle.setAttribute("aria-pressed", String(movable));
+                toggle.setAttribute(
+                    "aria-label",
+                    `${commitment.name}: ${movable ? "can move" : "fixed"}. Tap to change.`,
+                );
             };
             showMovable();
 
@@ -121,7 +125,33 @@ export class CommitmentPage extends Component {
                     });
             });
 
-            row.append(details, toggle);
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "commitments-remove";
+            remove.textContent = "×";
+            remove.title = `Remove ${commitment.name}`;
+            remove.setAttribute("aria-label", `Remove ${commitment.name}`);
+            remove.addEventListener("click", async () => {
+                if (saveInFlight) return;
+                try {
+                    const [removed] = await this.db.remove({ _id: commitment._id });
+                    if (!removed) throw new Error("Nothing was removed");
+                    await dispatchPlannerUpdate(parent);
+                    showToast(`${commitment.name} removed`, {
+                        actionLabel: "Undo",
+                        onAction: async () => {
+                            // restore with its original id so overrides and links stay valid
+                            await this.db.insert(removed);
+                            await dispatchPlannerUpdate(parent);
+                        },
+                    });
+                } catch (error) {
+                    console.error("Could not remove commitment", error);
+                    status.textContent = "Couldn’t remove this commitment. Try again.";
+                }
+            });
+
+            row.append(details, toggle, remove);
             return row;
         };
 

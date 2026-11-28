@@ -1,34 +1,19 @@
-import { ensure_commitmentdb, ensure_overridedb, type Commitment_t } from "../../lib/db/db";
-import type { LsDb } from "../../lib/db/lsdb";
 import { Component } from "../component";
 import type { MainComponent } from "../main_component";
 import type { WeekViewData } from "./week_view";
 
-import "../../style/schedule.css";
-import { create_week_rating, week_rating_map } from "../../lib/planner/planner";
-import { semester_dates } from "../../const";
+import { rating_label, week_rating_map } from "../../lib/planner/planner";
+import {
+    formatMonthDay,
+    loadPlanner,
+    semesterBounds,
+    semesterWeekStarts,
+    weekLabel,
+} from "../../lib/planner/weeks";
 
 import "../../style/schedule.css";
-
-const DAY_MS = 86_400_000;
-const WEEK_MS = 7 * DAY_MS;
-const weekDateFormat = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-});
-
-function weekStartOffset(label: string): number {
-    const match = /^(Pre-sem )?week ([1-9]\d*)$/i.exec(label);
-    if (!match) throw new Error(`Unexpected week label: ${label}`);
-
-    const number = Number(match[2]);
-    return match[1] ? -number : number - 1;
-}
 
 export class SchedulePage extends Component {
-    private db: LsDb<Commitment_t> = ensure_commitmentdb();
-    private overridedb = ensure_overridedb();
     header = "My Semester";
 
     constructor(element: HTMLElement, parent: MainComponent) {
@@ -44,15 +29,15 @@ export class SchedulePage extends Component {
         icon.src = "/public/schedule_icon.png";
 
         const emptyTitle = document.createElement("h2");
-        emptyTitle.textContent = "Nothing here yet.";
+        emptyTitle.textContent = "Nothing here yet";
 
         const emptyDescription = document.createElement("p");
         emptyDescription.textContent =
-            "Add your exams and meetings here to see which weeks are going to get heavy.";
+            "Add your exams and meetings to see which weeks are going to get heavy.";
 
         const addButton = document.createElement("button");
         addButton.type = "button";
-        addButton.textContent = "+ Add Commitment";
+        addButton.textContent = "+ Add commitment";
         addButton.addEventListener("click", () => parent.setActive("add"));
 
         emptyScreen.append(icon, emptyTitle, emptyDescription, addButton);
@@ -62,16 +47,18 @@ export class SchedulePage extends Component {
         weekScreen.hidden = true;
         weekScreen.innerHTML = `
             <button type="button" class="schedule-heavy-banner" hidden>
-                <span aria-hidden="true">⚠︎</span>
+                <span class="schedule-heavy-icon" aria-hidden="true">⚠︎</span>
                 <span class="schedule-heavy-label"></span>
                 <span class="schedule-heavy-arrow" aria-hidden="true"></span>
             </button>
+            <p class="schedule-clear-banner" hidden><span aria-hidden="true">✓</span> No heavy weeks</p>
             <ul class="schedule-week-list" aria-label="Semester weeks"></ul>
             <p class="schedule-week-hint">Tap a week to see why it is rated that way</p>
         `;
 
         const banner = weekScreen.querySelector<HTMLButtonElement>(".schedule-heavy-banner")!;
         const bannerText = weekScreen.querySelector<HTMLElement>(".schedule-heavy-label")!;
+        const clearBanner = weekScreen.querySelector<HTMLElement>(".schedule-clear-banner")!;
         const list = weekScreen.querySelector<HTMLUListElement>(".schedule-week-list")!;
 
         const status = document.createElement("p");
@@ -85,34 +72,24 @@ export class SchedulePage extends Component {
             const version = ++updateVersion;
 
             try {
-                const [commitments, overrides] = await Promise.all([
-                    this.db.find({}),
-                    this.overridedb.find({}),
-                ]);
+                const data = await loadPlanner();
                 if (version !== updateVersion) return;
-                const ratingsByStart = new Map(overrides.map(({ start_date, rating }) =>
-                    [start_date, rating] as const,
-                ));
 
-                const start = semester_dates().start;
-                const weeks = commitments.length > 0
-                    ? Object.entries(create_week_rating(commitments, start))
-                    : [];
-                const startDate = new Date(`${start}T00:00:00Z`);
-                const weekOneSunday = startDate.getTime() - startDate.getUTCDay() * DAY_MS;
+                const bounds = semesterBounds();
+                // every week of the semester, plus any week outside it that already holds something
+                const starts = new Set(semesterWeekStarts(bounds));
+                for (const start of data.buckets.keys()) starts.add(start);
+                const ordered = [...starts].sort((a, b) => a - b);
+
                 const rows = document.createDocumentFragment();
                 let firstHeavy: WeekViewData | undefined;
 
-                for (const [label, week] of weeks) {
-                    const weekStart = weekOneSunday + weekStartOffset(label) * WEEK_MS;
-                    const startDate = new Date(weekStart).toISOString().slice(0, 10);
-                    const score = ratingsByStart.get(startDate) ?? week.rated;
-                    const selection: WeekViewData = {
-                        ...week,
-                        label,
-                        startDate,
-                        rated: score,
-                    };
+                for (const weekStartMs of ordered) {
+                    const events = data.buckets.get(weekStartMs) ?? [];
+                    const startDate = new Date(weekStartMs).toISOString().slice(0, 10);
+                    const label = weekLabel(weekStartMs, bounds.firstSunday);
+                    const score = data.effectiveScore(weekStartMs, events);
+                    const selection: WeekViewData = { events, label, startDate, rated: score };
                     const rating = week_rating_map(score);
                     if (rating === "HEAVY" && !firstHeavy) firstHeavy = selection;
 
@@ -121,7 +98,11 @@ export class SchedulePage extends Component {
                     button.type = "button";
                     button.className = "schedule-week-row";
                     button.dataset.rating = rating;
-                    button.style.setProperty("--week-score", String(Math.max(0, Math.min(100, score)) / 100));
+                    button.setAttribute(
+                        "aria-label",
+                        `${label}, ${formatMonthDay.format(weekStartMs)}, ${rating_label(score)}`,
+                    );
+                    button.style.setProperty("--week-score", String(Math.max(3, Math.min(100, score)) / 100));
                     button.addEventListener("click", () => parent.setActive("weekview", selection));
 
                     const heading = document.createElement("span");
@@ -130,7 +111,7 @@ export class SchedulePage extends Component {
                     title.textContent = label.replace(/\bweek\b/i, "Wk");
                     const date = document.createElement("span");
                     date.className = "schedule-week-date";
-                    date.textContent = weekDateFormat.format(weekStart);
+                    date.textContent = formatMonthDay.format(weekStartMs);
                     heading.append(title, date);
 
                     const meter = document.createElement("span");
@@ -140,7 +121,7 @@ export class SchedulePage extends Component {
                     bar.setAttribute("aria-hidden", "true");
                     const ratingText = document.createElement("span");
                     ratingText.className = "schedule-week-rating";
-                    ratingText.textContent = rating;
+                    ratingText.textContent = rating_label(score);
                     meter.append(bar, ratingText);
 
                     button.append(heading, meter);
@@ -153,12 +134,14 @@ export class SchedulePage extends Component {
                 banner.onclick = null;
                 if (firstHeavy) {
                     const week = firstHeavy;
-                    bannerText.textContent = `${week.label} is heavy!`;
+                    bannerText.textContent = `${week.label} looks heavy`;
                     banner.onclick = () => parent.setActive("weekview", week);
                 }
 
-                emptyScreen.hidden = weeks.length > 0;
-                weekScreen.hidden = weeks.length === 0;
+                const hasAnything = data.raw.length > 0;
+                clearBanner.hidden = !hasAnything || !!firstHeavy;
+                emptyScreen.hidden = hasAnything;
+                weekScreen.hidden = !hasAnything;
                 status.textContent = "";
             } catch (error) {
                 if (version !== updateVersion) return;

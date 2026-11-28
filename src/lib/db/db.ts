@@ -10,6 +10,8 @@ export type Commitment_t = {
     movable: boolean;
     repeats: "once" | "daily" | "weekly" | "bi-weekly"
     time: string | null;
+    /** Occurrence dates of a recurring commitment that were moved elsewhere. */
+    skips?: string[];
 }
 
 export type WeekOverride_t = {

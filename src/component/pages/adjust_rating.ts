@@ -1,5 +1,6 @@
 import { ensure_overridedb } from "../../lib/db/db";
-import { week_rating_map } from "../../lib/planner/planner";
+import { rating_label, week_rating_map } from "../../lib/planner/planner";
+import { showToast } from "../toast";
 import { Component } from "../component";
 import type { MainComponent } from "../main_component";
 import { dispatchPlannerUpdate, weekStart, type WeekViewData } from "./week_view";
@@ -106,8 +107,10 @@ export class AdjustRating extends Component {
             fields.disabled = true;
             status.textContent = "";
 
+            let previous: number | undefined;
             try {
                 try {
+                    previous = (await this.overridedb.find({ start_date }))[0]?.rating;
                     const updated = await this.overridedb.update({ start_date }, { rating });
                     if (updated.length === 0) await this.overridedb.insert({ start_date, rating });
                 } catch (error) {
@@ -127,6 +130,14 @@ export class AdjustRating extends Component {
                 }
 
                 if (version === request && !this.element.hidden) parent.setActive("weekview", savedWeek);
+                showToast(`${week.label ?? "Week"} marked ${rating_label(rating).toLowerCase()}`, {
+                    actionLabel: "Undo",
+                    onAction: async () => {
+                        if (previous === undefined) await this.overridedb.remove({ start_date });
+                        else await this.overridedb.update({ start_date }, { rating: previous });
+                        await dispatchPlannerUpdate(parent);
+                    },
+                });
             } finally {
                 saving = false;
                 fields.disabled = loading || !currentWeek;

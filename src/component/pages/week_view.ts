@@ -1,11 +1,14 @@
-import { ensure_commitmentdb, ensure_overridedb, type Commitment_t } from "../../lib/db/db";
+import { ensure_commitmentdb, type Commitment_t } from "../../lib/db/db";
 import type { LsDb } from "../../lib/db/lsdb";
 import {
     create_week_rating,
+    rate_week,
+    rating_label,
     week_rating_map,
     type CommitmentWeek,
     type Rated,
 } from "../../lib/planner/planner";
+import { loadPlanner } from "../../lib/planner/weeks";
 import { Component } from "../component";
 import type { MainComponent } from "../main_component";
 
@@ -65,7 +68,6 @@ function eventName(event: Commitment_t): string {
 
 export class WeekViewPage extends Component {
     private db: LsDb<Commitment_t> = ensure_commitmentdb();
-    private overridedb = ensure_overridedb();
     header = "Week View";
 
     constructor(element: HTMLElement, parent: MainComponent) {
@@ -82,6 +84,12 @@ export class WeekViewPage extends Component {
                 <span class="week-view-rating"></span>
             </div>
             <p class="week-view-summary"></p>
+            <p class="week-view-help">Exams count most. Items that can move count a little less.</p>
+            <section class="week-view-days-section" aria-label="Load by day">
+                <h2>Load by day</h2>
+                <div class="week-view-days" role="img"></div>
+                <p class="week-view-peak"></p>
+            </section>
             <ul class="week-view-events" aria-label="Commitments this week"></ul>
             <p class="week-view-status" role="status"></p>
             <div class="week-view-actions">
@@ -94,6 +102,8 @@ export class WeekViewPage extends Component {
         const bar = content.querySelector<HTMLElement>(".week-view-bar")!;
         const rating = content.querySelector<HTMLElement>(".week-view-rating")!;
         const summary = content.querySelector<HTMLElement>(".week-view-summary")!;
+        const days = content.querySelector<HTMLElement>(".week-view-days")!;
+        const peak = content.querySelector<HTMLElement>(".week-view-peak")!;
         const eventsList = content.querySelector<HTMLUListElement>(".week-view-events")!;
         const status = content.querySelector<HTMLElement>(".week-view-status")!;
         const suggested = content.querySelector<HTMLButtonElement>(".week-view-suggested")!;
@@ -172,7 +182,7 @@ export class WeekViewPage extends Component {
             const ratingLabel = week_rating_map(score);
             content.dataset.rating = ratingLabel;
             bar.style.setProperty("--week-score", String(score / 100));
-            rating.textContent = ratingLabel;
+            rating.textContent = rating_label(score);
 
             const events = [...currentWeek.events].sort((a, b) =>
                 a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""),
@@ -180,6 +190,38 @@ export class WeekViewPage extends Component {
             const exams = events.filter((event) => event.type === "Exam").length;
             const meetings = events.filter((event) => event.type === "Meeting").length;
             summary.textContent = `${exams} ${exams === 1 ? "exam" : "exams"} + ${meetings} ${meetings === 1 ? "meeting" : "meetings"}`;
+
+            // load on each day, so a heavy week can be read as one bad day or a stretch of days
+            const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            const load = dayNames.map(() => 0);
+            for (const event of events) {
+                const time = Date.parse(`${event.date}T00:00:00Z`);
+                if (Number.isFinite(time)) load[new Date(time).getUTCDay()] += rate_week([event]);
+            }
+            const maxLoad = Math.max(...load);
+            const columns = document.createDocumentFragment();
+            load.forEach((value, index) => {
+                const column = document.createElement("div");
+                column.className = "week-view-day-col";
+                if (value > 0 && value === maxLoad) column.dataset.peak = "true";
+                const bar = document.createElement("span");
+                bar.className = "week-view-day-bar";
+                bar.style.setProperty("--day-load", String(value === 0 ? 0.04 : value / Math.max(maxLoad, 30)));
+                const name = document.createElement("span");
+                name.className = "week-view-day-name";
+                name.textContent = dayNames[index].slice(0, 1);
+                name.title = dayNames[index];
+                column.append(bar, name);
+                columns.appendChild(column);
+            });
+            days.replaceChildren(columns);
+            const peakDays = dayNames.filter((_, index) => maxLoad > 0 && load[index] === maxLoad);
+            peak.textContent = maxLoad === 0
+                ? "Nothing planned this week."
+                : peakDays.length === 7
+                    ? "Every day is equally busy."
+                    : `Busiest: ${peakDays.join(", ")}`;
+            days.setAttribute("aria-label", `Load by day. ${peak.textContent}`);
 
             const rows = document.createDocumentFragment();
             for (const event of events) {
@@ -197,8 +239,9 @@ export class WeekViewPage extends Component {
                 const toggle = document.createElement("button");
                 toggle.type = "button";
                 toggle.className = "week-view-toggle";
-                toggle.textContent = event.movable ? "flexible" : "fixed";
-                toggle.setAttribute("aria-label", `Flexible: ${event.name}`);
+                toggle.textContent = event.movable ? "Can move" : "Fixed";
+                toggle.title = "Tap to switch between fixed and can move";
+                toggle.setAttribute("aria-label", `${event.name}: ${event.movable ? "can move" : "fixed"}. Tap to change.`);
                 toggle.setAttribute("aria-pressed", String(event.movable));
                 if (id) {
                     toggle.dataset.id = id;
@@ -235,17 +278,15 @@ export class WeekViewPage extends Component {
 
             try {
                 const startDate = new Date(start).toISOString().slice(0, 10);
-                const [commitments, overrides] = await Promise.all([
-                    this.db.find({}),
-                    this.overridedb.find({ start_date: startDate }),
-                ]);
+                const planner = await loadPlanner();
+                const commitments = planner.occurrences;
                 if (request !== readRevision) return;
 
                 const events = commitments.filter((event) => {
                     const date = Date.parse(`${event.date}T00:00:00Z`);
                     return date >= start && date < start + 7 * DAY_MS;
                 });
-                ratingOverride = overrides[overrides.length - 1]?.rating;
+                ratingOverride = planner.overrides.get(startDate);
                 const estimate = events.length > 0
                     ? create_week_rating(events, startDate)["Week 1"]?.rated ?? selected.rated
                     : 0;

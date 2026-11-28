@@ -51,7 +51,7 @@
 .suggestions-comparison,
 .suggestions-total {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 8.5rem minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     font-size: 0.875rem;

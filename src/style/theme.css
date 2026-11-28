@@ -1,0 +1,494 @@
+/*
+ * Visual theme. Loaded last so it refines the per-page styles:
+ * one palette, softer surfaces, filled primary buttons, clear focus rings.
+ * Meaning never depends on color alone: every bar also has a word label and heavy weeks are hatched.
+ */
+:root {
+    --brand: #3454d1;
+    --brand-dark: #2740a8;
+    --brand-soft: #e8edff;
+    --ink: #1b1f33;
+    --muted: #5d647a;
+    --line: #dfe3ee;
+    --field-line: #c9cfdf;
+    --canvas: #eef1f8;
+    --low: #9fdcba;
+    --medium: #f3c25b;
+    --heavy-a: #e5484d;
+    --heavy-b: #a82025;
+    --border: #dfe3ee;
+    --text: #1b1f33;
+    --text-h: #1b1f33;
+    color-scheme: light;
+    font-size: 16px;
+    color: var(--ink);
+}
+
+body {
+    background: var(--canvas);
+}
+
+#app {
+    width: 440px;
+    height: 100dvh;
+    min-height: 0;
+    background: #fff;
+    box-shadow: 0 0 40px rgba(20, 24, 50, 0.12);
+    overflow: hidden;
+}
+
+#app > header,
+#app > footer {
+    padding: 0;
+    color: var(--ink);
+    flex: none;
+}
+
+main {
+    flex: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+h2 {
+    color: var(--ink);
+}
+
+/* ---------- shared controls ---------- */
+button,
+input,
+select {
+    font-family: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.schedule-empty > button,
+.commitments-footer button,
+.week-view-suggested,
+.add-actions button[type="submit"],
+.suggestions-content .suggestions-apply,
+.adjust-rating-actions button[type="submit"],
+.suggestions-actions .suggestions-primary {
+    border: 0;
+    background: var(--brand);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(52, 84, 209, 0.3);
+}
+
+.schedule-empty > button:hover:not(:disabled),
+.commitments-footer button:hover:not(:disabled),
+.week-view-suggested:hover:not(:disabled),
+.add-actions button[type="submit"]:hover:not(:disabled),
+.suggestions-content .suggestions-apply:hover:not(:disabled),
+.adjust-rating-actions button[type="submit"]:hover:not(:disabled),
+.suggestions-actions .suggestions-primary:hover:not(:disabled) {
+    background: var(--brand-dark);
+}
+
+.add-actions button[type="button"],
+.adjust-rating-actions button[type="button"],
+.suggestions-actions .suggestions-keep,
+.suggestions-content .suggestions-choose {
+    border: 1.5px solid var(--field-line);
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.add-actions button[type="button"]:hover,
+.adjust-rating-actions button[type="button"]:hover,
+.suggestions-actions .suggestions-keep:hover:not(:disabled),
+.suggestions-content .suggestions-choose:hover:not(:disabled) {
+    background: #f1f4ff;
+}
+
+.schedule-empty > button,
+.commitments-footer button,
+.week-view-suggested,
+.add-actions button,
+.suggestions-content .suggestions-apply,
+.adjust-rating-actions button {
+    border-radius: 12px;
+    font-size: 1rem;
+}
+
+.suggestions-content .suggestions-choose {
+    width: 100%;
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    text-decoration: none;
+}
+
+/* ---------- forms ---------- */
+.add-field input,
+.add-commitment .add-field > select {
+    border: 1.5px solid var(--field-line);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.add-field input:focus,
+.add-commitment .add-field > select:focus {
+    border-color: var(--brand);
+    outline: 3px solid var(--brand-soft);
+    outline-offset: 0;
+}
+
+.add-field > span,
+.add-options > legend,
+.add-queue > h2 {
+    color: var(--muted);
+    font-weight: 600;
+    text-align: left;
+}
+
+.add-field {
+    text-align: left;
+}
+
+.add-options label > span,
+.adjust-rating-options span {
+    border: 1.5px solid var(--field-line);
+    background: #fff;
+}
+
+.add-options input:checked + span,
+.adjust-rating-options input:checked + span {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: #fff;
+    font-weight: 700;
+}
+
+.add-options input:focus-visible + span,
+.adjust-rating-options input:focus-visible + span {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.add-options {
+    align-items: stretch;
+}
+
+.add-help {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    text-align: left;
+}
+
+.add-actions .add-help {
+    text-align: center;
+}
+
+.add-commitment form {
+    text-align: left;
+}
+
+.add-queue li {
+    text-align: left;
+}
+
+.add-status {
+    color: var(--muted);
+}
+
+/* ---------- semester overview ---------- */
+.schedule-heavy-banner {
+    border: 1px solid #f1b6b8;
+    background: #fdecec;
+    color: #8a1b20;
+    border-radius: 12px;
+}
+
+.schedule-clear-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 10px 14px;
+    border: 1px solid #bfe3cf;
+    border-radius: 12px;
+    background: #eaf8f0;
+    color: #14633a;
+    font-weight: 700;
+    text-align: left;
+}
+
+.schedule-clear-banner[hidden] {
+    display: none;
+}
+
+.schedule-week-row {
+    border-radius: 12px;
+}
+
+.schedule-week-row:hover {
+    background: #f1f4ff;
+}
+
+.schedule-week-heading strong {
+    color: var(--ink);
+}
+
+.schedule-week-bar {
+    height: 26px;
+    border-radius: 6px;
+    box-shadow: none;
+    background: var(--low);
+}
+
+.schedule-week-row[data-rating="MEDIUM"] .schedule-week-bar {
+    background: var(--medium);
+}
+
+.schedule-week-row[data-rating="HEAVY"] .schedule-week-bar {
+    background: repeating-linear-gradient(135deg, var(--heavy-a) 0 6px, var(--heavy-b) 6px 9px);
+}
+
+.schedule-week-date,
+.schedule-week-rating,
+.schedule-week-hint {
+    color: var(--muted);
+}
+
+.schedule-week-row[data-rating="HEAVY"] .schedule-week-rating {
+    color: #8a1b20;
+    font-weight: 700;
+}
+
+.schedule-week-row[data-rating="HEAVY"] .schedule-week-rating::before {
+    content: "⚠︎ ";
+}
+
+.schedule-empty > img {
+    border-color: var(--field-line);
+}
+
+/* ---------- commitments ---------- */
+.commitments-section h2 {
+    color: var(--muted);
+    letter-spacing: 0.04em;
+}
+
+.commitments-section li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    min-height: 52px;
+    border-bottom-color: var(--line);
+}
+
+.commitments-detail,
+.commitments-hint,
+.commitments-status {
+    color: var(--muted);
+}
+
+.commitments-toggle,
+.week-view-toggle {
+    border: 1.5px solid var(--field-line);
+    background: #fff;
+    color: var(--ink);
+}
+
+.commitments-toggle[aria-pressed="false"],
+.week-view-toggle[aria-pressed="false"] {
+    border-color: var(--brand-soft);
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-weight: 700;
+}
+
+.commitments-toggle {
+    min-width: 5.4rem;
+}
+
+.commitments-remove {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.375rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.commitments-remove:hover {
+    background: #fdecec;
+    color: #8a1b20;
+}
+
+/* ---------- week detail ---------- */
+.week-view-range,
+.week-view-status,
+.week-view-day {
+    color: var(--muted);
+}
+
+.week-view-bar {
+    height: 22px;
+    border-radius: 6px;
+    box-shadow: none;
+    background: var(--low);
+}
+
+.week-view-content[data-rating="MEDIUM"] .week-view-bar {
+    background: var(--medium);
+}
+
+.week-view-content[data-rating="HEAVY"] .week-view-bar {
+    background: repeating-linear-gradient(135deg, var(--heavy-a) 0 6px, var(--heavy-b) 6px 9px);
+}
+
+.week-view-rating {
+    font-size: 0.875rem;
+}
+
+.week-view-summary {
+    border: 0;
+    border-radius: 10px;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-weight: 600;
+}
+
+.week-view-help {
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    text-align: center;
+}
+
+.week-view-days-section {
+    margin-bottom: 14px;
+    padding: 10px 12px 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.week-view-days-section h2 {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.week-view-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    align-items: end;
+    height: 76px;
+}
+
+.week-view-day-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+}
+
+.week-view-day-bar {
+    display: block;
+    width: 100%;
+    height: calc(var(--day-load) * 52px);
+    min-height: 3px;
+    border-radius: 4px 4px 2px 2px;
+    background: #b9c3e8;
+}
+
+.week-view-day-col[data-peak="true"] .week-view-day-bar {
+    background: repeating-linear-gradient(135deg, var(--heavy-a) 0 5px, var(--heavy-b) 5px 8px);
+}
+
+.week-view-day-name {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.week-view-peak {
+    margin-top: 4px;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.week-view-events > li {
+    border-bottom-color: var(--line);
+}
+
+.week-view-rating-link {
+    color: var(--brand-dark);
+}
+
+/* ---------- suggestions ---------- */
+.suggestions-intro {
+    color: var(--ink);
+    font-weight: 600;
+    text-align: left;
+}
+
+.suggestions-card {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(20, 24, 50, 0.06);
+    text-align: left;
+}
+
+.suggestions-card h2 {
+    color: var(--ink);
+}
+
+.suggestions-date,
+.suggestions-target-date,
+.suggestions-status {
+    color: var(--muted);
+}
+
+.suggestions-bar {
+    border-radius: 5px;
+    box-shadow: none;
+    background: var(--low);
+}
+
+.suggestions-bar[data-rating="MEDIUM"] {
+    background: var(--medium);
+}
+
+.suggestions-bar[data-rating="HEAVY"] {
+    background: repeating-linear-gradient(135deg, var(--heavy-a) 0 6px, var(--heavy-b) 6px 9px);
+}
+
+.suggestions-actions button {
+    min-height: 42px;
+}
+
+.suggestions-total {
+    text-align: left;
+}
+
+/* ---------- rating override ---------- */
+.adjust-rating-form {
+    margin-top: 16px;
+}
+
+.adjust-rating-options span,
+.adjust-rating-actions button {
+    min-height: 48px;
+}

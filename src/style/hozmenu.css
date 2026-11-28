@@ -1,38 +1,52 @@
 .hozmenu {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
+    padding: 6px 8px;
     border-top: 1px solid var(--border);
+    background: #fff;
 }
 
-.hozmenu > div {
+.hozmenu > button {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 999px;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: #5d647a;
+    font: inherit;
+    font-size: 0.8125rem;
     cursor: pointer;
 }
 
+.hozmenu > button:hover {
+    background: #f1f4ff;
+}
+
+.hozmenu > button:focus-visible {
+    outline: 3px solid #3454d1;
+    outline-offset: -2px;
+}
+
 .hozmenu > .hozmenu-selected {
-    background-color: var(--menu-accent, #dce7ff);
-    color: var(--menu-accent-text, inherit);
+    background-color: var(--menu-accent, #e8edff);
+    color: var(--menu-accent-text, #2740a8);
+    font-weight: 700;
 }
 
-.hozmenu > div > img,
-.hozmenu > div > p {
-    pointer-events: none;
-}
-
-.hozmenu > div > img {
+.hozmenu > button > img {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     object-fit: contain;
+    opacity: 0.55;
 }
 
-.hozmenu > div > p {
-    margin: 0;
+.hozmenu > .hozmenu-selected > img {
+    opacity: 1;
 }

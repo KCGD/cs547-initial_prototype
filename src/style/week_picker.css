@@ -1,0 +1,117 @@
+.week-picker {
+    width: min(calc(100% - 24px), 400px);
+    max-height: calc(100dvh - 48px);
+    padding: 18px 16px 14px;
+    border: 0;
+    border-radius: 16px;
+    background: #fff;
+    color: #1b1f33;
+    box-shadow: 0 20px 50px rgba(20, 24, 50, 0.35);
+    text-align: left;
+    overflow-y: auto;
+}
+
+.week-picker::backdrop {
+    background: rgba(20, 24, 50, 0.5);
+}
+
+.week-picker h2 {
+    margin: 0 0 4px;
+    font-size: 1.125rem;
+}
+
+.week-picker-note {
+    margin-bottom: 10px;
+    color: #5d647a;
+    font-size: 0.875rem;
+}
+
+.week-picker ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.week-picker-row {
+    display: grid;
+    grid-template-columns: 4.2rem minmax(0, 1fr) 4.6rem;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 8px;
+    border: 0;
+    border-bottom: 1px solid #e6e9f3;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.week-picker-row:hover:not(:disabled) {
+    background: #f1f4ff;
+}
+
+.week-picker-row:focus-visible {
+    outline: 3px solid #3454d1;
+    outline-offset: -3px;
+}
+
+.week-picker-row:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.week-picker-heading {
+    display: grid;
+    line-height: 1.2;
+}
+
+.week-picker-heading small,
+.week-picker-rating small {
+    color: #5d647a;
+    font-size: 0.75rem;
+}
+
+.week-picker-rating {
+    display: grid;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.week-picker-rating small {
+    font-weight: 400;
+    font-style: italic;
+}
+
+.week-picker-bar {
+    display: block;
+    width: calc(var(--week-score) * 100%);
+    height: 18px;
+    border-radius: 5px;
+    background: #9fdcba;
+}
+
+.week-picker-row[data-rating="MEDIUM"] .week-picker-bar {
+    background: #f3c25b;
+}
+
+.week-picker-row[data-rating="HEAVY"] .week-picker-bar {
+    background: repeating-linear-gradient(135deg, #e5484d 0 6px, #a82025 6px 9px);
+}
+
+.week-picker-cancel {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    border: 1.5px solid #c9cfdf;
+    border-radius: 12px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}

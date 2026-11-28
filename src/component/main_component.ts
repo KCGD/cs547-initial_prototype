@@ -1,4 +1,5 @@
 import { Component } from "./component";
+import { hideToast } from "./toast";
 
 import "../style/maincomponent.css"
 import type { HozMenu } from "./hozmenu";
@@ -56,9 +57,15 @@ export class MainComponent extends Component {
             );
         }
 
-        // before switching, add current page ref to header backlog
-        if(this.active_page_name && this.global_header_ref) 
-            this.global_header_ref.pushBackRef(this.active_page_name);
+        // tabs start a fresh history; other pages remember where the user came from
+        const isTab = !!this.global_menu_ref && this.global_menu_ref.hasOption(componentName);
+        if(this.global_header_ref) {
+            if(isTab) this.global_header_ref.clearBackRefs();
+            else if(this.active_page_name) this.global_header_ref.pushBackRef(this.active_page_name);
+        }
+
+        // a confirmation belongs to the screen that showed it
+        hideToast();
 
         // disbatch update to component before rendering it
         this.page_components[componentName].update(...args);
@@ -67,6 +74,7 @@ export class MainComponent extends Component {
         for (const [name, page] of Object.entries(this.page_components)) {
             page.getElement().hidden = name !== componentName;
         }
+        thispage.getElement().scrollTop = 0;
 
         // update global menu ref if it has an option matching the component name
         if(this.global_menu_ref) 

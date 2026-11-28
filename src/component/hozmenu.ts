@@ -21,12 +21,15 @@ export class HozMenu extends Component {
     constructor(element:HTMLElement, menu: HozMenuOptions) {
         super(element);
         this.element.classList.add("hozmenu");
+        this.element.setAttribute("role", "navigation");
+        this.element.setAttribute("aria-label", "Main");
         this.menu = menu;
 
         for(const item of menu) {
-            // create hozmenu item div
-            const el = document.createElement("div");
-            
+            // real buttons so the menu works with keyboard and screen readers
+            const el = document.createElement("button");
+            el.type = "button";
+
             // create icon element
             const icon = document.createElement("img");
             icon.src = item.icon;
@@ -34,20 +37,16 @@ export class HozMenu extends Component {
             el.appendChild(icon);
 
             // create text element
-            const text = document.createElement("p");
-            text.innerText = item.text;
+            const text = document.createElement("span");
+            text.textContent = item.text;
             el.appendChild(text);
 
-            // if element selected, add class
-            el.classList.toggle(CLASS_SELECTED, item.selected);
+            this.mark(el, item.selected);
 
             // assign element click function
             // same as "setactive" but with function call
             el.addEventListener('click', (ev) => {
-                for(const n of this.menu) 
-                    if (n.name !== item.name) this.elements[n.name].classList.remove(CLASS_SELECTED);
-
-                this.elements[item.name].classList.add(CLASS_SELECTED);
+                this.setActive(item.name);
                 item.function.call(el, ev);
             });
 
@@ -55,6 +54,12 @@ export class HozMenu extends Component {
             this.element.appendChild(el);
             this.elements[item.name] = el;
         }
+    }
+
+    private mark(el: HTMLElement, selected: boolean) {
+        el.classList.toggle(CLASS_SELECTED, selected);
+        if (selected) el.setAttribute("aria-current", "page");
+        else el.removeAttribute("aria-current");
     }
 
     public hasOption(name:string) {
@@ -65,9 +70,6 @@ export class HozMenu extends Component {
      * Cosmetic "set active" without function call
      */
     public setActive(name:string) {
-        for(const n of this.menu) {
-            if (n.name !== name) this.elements[n.name].classList.remove(CLASS_SELECTED);
-        }
-        this.elements[name].classList.add(CLASS_SELECTED);
+        for(const n of this.menu) this.mark(this.elements[n.name], n.name === name);
     }
 }

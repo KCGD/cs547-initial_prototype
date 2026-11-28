@@ -11,6 +11,8 @@ import { AddPage } from "./component/pages/add_page";
 import { WeekViewPage } from "./component/pages/week_view";
 import { Suggestions } from "./component/pages/suggestions";
 import { AdjustRating } from "./component/pages/adjust_rating";
+import { ImpactPage } from "./component/pages/impact_page";
+import "./style/theme.css";
 
 async function Main() {
 	const APP = document.querySelector<HTMLDivElement>('#app');
@@ -20,7 +22,7 @@ async function Main() {
 	}
 
 	// init app
-	const HEADER = new Header(createChild(APP, "header"), {"initialText": "My Semester", "initialBack": () => {alert("test")}});
+	const HEADER = new Header(createChild(APP, "header"), {"initialText": "My Semester"});
 
 	// create main component and attach pages
 	const MAIN = new MainComponent(createChild(APP, "main"), {
@@ -31,13 +33,14 @@ async function Main() {
 		// non-menu pages
 		"weekview": WeekViewPage,
 		"suggested": Suggestions,
-		"adjust_rating": AdjustRating
+		"adjust_rating": AdjustRating,
+		"impact": ImpactPage
 	});
 
 	// create footer horizontal menu
 	// "name" should match key of page in MAIN constructor
 	const FooterMenu:HozMenuOptions = [
-		{"name": "schedule", 	"icon": "/public/calendar_button.png", 		"text": "Schedule", 	"selected": true, 	"function": () => {MAIN.setActive("schedule");}},
+		{"name": "schedule", 	"icon": "/public/calendar_button.png", 		"text": "Semester", 	"selected": true, 	"function": () => {MAIN.setActive("schedule");}},
 		{"name": "commitments", "icon": "/public/commitments_button.png", 	"text": "Commitments", 	"selected": false, 	"function": () => {MAIN.setActive("commitments")}},
 		{"name": "add", 		"icon": "/public/add_button.png", 			"text": "Add", 			"selected": false, 	"function": () => {MAIN.setActive("add")}}
 	];
