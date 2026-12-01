@@ -2,17 +2,17 @@ import { ensure_commitmentdb, type Commitment_t } from "../../lib/db/db";
 import type { LsDb } from "../../lib/db/lsdb";
 import { Component } from "../component";
 import type { MainComponent } from "../main_component";
+import { showToast } from "../toast";
+import { removeCommitments, semesterBounds, formatMonthDay } from "../../lib/planner/weeks";
+import { dispatchPlannerUpdate } from "./week_view";
 
 import "../../style/add.css";
 
-function nextWeekdayDate(weekday: number): string {
-    const date = new Date();
-    date.setDate(date.getDate() + (weekday - date.getDay() + 7) % 7);
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+/** First date on or after the semester start that falls on `weekday`, so a weekly meeting repeats all semester. */
+function firstWeekdayDate(weekday: number): string {
+    const { first } = semesterBounds();
+    const offset = (weekday - new Date(first).getUTCDay() + 7) % 7;
+    return new Date(first + offset * 86_400_000).toISOString().slice(0, 10);
 }
 
 export class AddPage extends Component {
@@ -86,12 +86,13 @@ export class AddPage extends Component {
                     <legend>Can this move?</legend>
                     <label>
                         <input type="radio" name="movable" value="false" checked>
-                        <span>Fixed</span>
+                        <span>No, it is fixed</span>
                     </label>
                     <label>
                         <input type="radio" name="movable" value="true">
-                        <span>Flexible</span>
+                        <span>Yes, it can move</span>
                     </label>
+                    <p class="add-help">Fixed items stay put. Items that can move may be suggested for lighter weeks.</p>
                 </fieldset>
 
                 <section class="add-queue">
@@ -102,6 +103,7 @@ export class AddPage extends Component {
                 <div class="add-actions">
                     <button type="button">Save and add another</button>
                     <button type="submit">Save and add all commitments</button>
+                    <p class="add-help add-submit-help" hidden>Nothing is saved until you choose what to do.</p>
                 </div>
             </fieldset>
             <p class="add-status" role="status"></p>
@@ -123,6 +125,12 @@ export class AddPage extends Component {
         const status = form.querySelector<HTMLParagraphElement>(".add-status")!;
         const addAnother = form.querySelector<HTMLButtonElement>('.add-actions button[type="button"]')!;
         const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        const submitHelp = form.querySelector<HTMLElement>(".add-submit-help")!;
+        const bounds = semesterBounds();
+        const boundsText = `${formatMonthDay.format(bounds.first)} to ${formatMonthDay.format(bounds.last)}`;
+        dateInput.min = bounds.start;
+        dateInput.max = bounds.end;
+        dateInput.title = `Pick a date between ${boundsText}`;
 
         if (dateInput.type === "text") {
             dateInput.placeholder = "YYYY-MM-DD";
@@ -160,9 +168,13 @@ export class AddPage extends Component {
 
             addAnother.hidden = meeting;
             queue.hidden = meeting && this.pending.length === 0;
-            submit.textContent = meeting && this.pending.length === 0
-                ? "Save meeting"
-                : "Save and add all commitments";
+            const previewsImpact = meeting && getRepeats() === "once" && this.pending.length === 0;
+            submit.textContent = previewsImpact
+                ? "Check impact"
+                : meeting && this.pending.length === 0
+                    ? "Save meeting"
+                    : "Save and add all commitments";
+            submitHelp.hidden = !previewsImpact;
         };
 
         const renderPending = () => {
@@ -192,17 +204,17 @@ export class AddPage extends Component {
             syncFields();
         };
 
-        const queueDraft = () => {
+        const readDraft = (): Commitment_t | null => {
             const name = nameInput.value.trim();
             nameInput.setCustomValidity(name ? "" : "Enter a commitment name.");
-            if (!nameInput.reportValidity()) return false;
+            if (!nameInput.reportValidity()) return null;
 
             const meeting = meetingRadio.checked;
             let date: string;
 
             if (usesWeekday()) {
-                if (!dayInput.reportValidity()) return false;
-                date = nextWeekdayDate(Number(dayInput.value));
+                if (!dayInput.reportValidity()) return null;
+                date = firstWeekdayDate(Number(dayInput.value));
             } else {
                 date = dateInput.value.trim();
                 const parsed = new Date(`${date}T00:00:00Z`);
@@ -211,8 +223,14 @@ export class AddPage extends Component {
                     !Number.isNaN(parsed.getTime()) &&
                     parsed.toISOString().slice(0, 10) === date;
 
-                dateInput.setCustomValidity(validDate ? "" : "Enter a valid date.");
-                if (!dateInput.reportValidity()) return false;
+                const inSemester = validDate && date >= bounds.start && date <= bounds.end;
+
+                dateInput.setCustomValidity(
+                    !validDate
+                        ? "Enter a valid date."
+                        : inSemester ? "" : `Pick a date this semester (${boundsText}).`,
+                );
+                if (!dateInput.reportValidity()) return null;
             }
 
             let time: string | null = null;
@@ -223,24 +241,34 @@ export class AddPage extends Component {
                     (enteredTime === "" || /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(enteredTime));
 
                 timeInput.setCustomValidity(validTime ? "" : "Enter a valid time.");
-                if (!timeInput.reportValidity()) return false;
+                if (!timeInput.reportValidity()) return null;
                 time = enteredTime || null;
             }
 
             const data = new FormData(form);
-            this.pending.push({
+            return {
                 type: meeting ? "Meeting" : "Exam",
                 name,
                 date,
                 movable: data.get("movable") === "true",
                 repeats: getRepeats(),
                 time,
-            });
+            };
+        };
 
+        const clearDraft = () => {
             nameInput.value = "";
             dateInput.value = "";
             dayInput.value = "";
             timeInput.value = "";
+        };
+
+        const queueDraft = () => {
+            const draft = readDraft();
+            if (!draft) return false;
+            this.pending.push(draft);
+
+            clearDraft();
             renderPending();
             return true;
         };
@@ -277,35 +305,60 @@ export class AddPage extends Component {
                 (meetingRadio.checked &&
                     (timeInput.value !== "" || timeInput.validity.badInput));
 
+            // a single one-time meeting is previewed before it is added
+            if (meetingRadio.checked && getRepeats() === "once" && this.pending.length === 0) {
+                const draft = readDraft();
+                if (!draft) return;
+                clearDraft();
+                syncFields();
+                parent.setActive("impact", draft);
+                return;
+            }
+
             if ((hasDraft || this.pending.length === 0) && !queueDraft()) return;
 
             const pendingAtStart = this.pending.length;
+            const savedIds: string[] = [];
+            let failed = false;
             fields.disabled = true;
             try {
                 while (this.pending.length > 0) {
-                    await this.db.insert(this.pending[0]);
+                    const saved = await this.db.insert(this.pending[0]);
+                    savedIds.push(saved._id);
                     this.pending.shift();
                     renderPending();
                 }
-                status.textContent = "All commitments saved.";
-                parent.disbatchUpdate();
             } catch (error) {
+                failed = true;
                 console.error("Could not save commitment", error);
                 status.textContent = "Couldn’t save the remaining commitments. Try again.";
             } finally {
                 fields.disabled = false;
             }
 
-            if (this.pending.length < pendingAtStart) {
-                try {
-                    await parent.disbatchUpdate();
-                } catch (error) {
-                    console.error("Could not refresh pages after saving commitments", error);
-                    if (this.pending.length === 0) {
-                        status.textContent = "Commitments saved. Other pages could not refresh.";
-                    }
-                }
+            if (savedIds.length === 0) return;
+            try {
+                await dispatchPlannerUpdate(parent);
+            } catch (error) {
+                console.error("Could not refresh pages after saving commitments", error);
             }
+
+
+
+            // show the result instead of leaving the user on a blank form
+            if (!failed) parent.setActive("commitments");
+
+            const count = savedIds.length;
+            showToast(
+                `${count} ${count === 1 ? "commitment" : "commitments"} saved${failed ? ` (${pendingAtStart - count} not saved)` : ""}`,
+                {
+                    actionLabel: "Undo",
+                    onAction: async () => {
+                        await removeCommitments(savedIds);
+                        await dispatchPlannerUpdate(parent);
+                    },
+                },
+            );
         });
 
         syncFields();

@@ -2,16 +2,20 @@
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
-    min-height: 48px;
-    border-bottom: 1px solid currentColor;
+    min-height: 52px;
+    border-bottom: 1px solid var(--border);
+    background: #fff;
 }
 
-.app-header > p {
+.app-header > h1 {
     grid-column: 2;
     grid-row: 1;
     margin: 0;
+    color: #1b1f33;
     text-align: center;
+    font-size: 1.0625rem;
     font-weight: 700;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
 }
 
@@ -23,9 +27,19 @@
     height: 44px;
     padding: 0;
     border: 0;
+    border-radius: 50%;
     background: transparent;
-    color: inherit;
+    color: #1b1f33;
     cursor: pointer;
+}
+
+.app-header > button:hover {
+    background: #f1f4ff;
+}
+
+.app-header > button:focus-visible {
+    outline: 3px solid #3454d1;
+    outline-offset: -2px;
 }
 
 .app-header > button::before {
